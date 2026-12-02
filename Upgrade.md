@@ -1,9 +1,10 @@
-# Upgrading `catalog-service` to Spring Boot 4.2, Java 25, and Gradle 9.9.2
+# Upgrading All Modules to Spring Boot 4.2, Spring Cloud 2026.0, Java 25, and Gradle 9.9.2
 
-This guide documents the exact steps used to upgrade modules in this repository from the book's original stack to the newest stack.
+This guide documents the exact steps used to upgrade all **116 Gradle modules** across `Chapter02`–`Chapter16` (`begin`, `intermediate`, `end`) and `PolarBookshop` from the book's original stack to the newest stack.
 
-- **Chapter 2** (`Chapter02/02-end/catalog-service`) — Baseline Gradle, Java 25, and Spring Boot 4.2.0 upgrade.
+- **Chapter 2** (`Chapter02/02-end/catalog-service`) — Baseline Gradle 9.9.2, Java 25, and Spring Boot 4.2.0 upgrade.
 - **Chapter 3** (`Chapter03/03-end/catalog-service`) — Adds Jakarta Validation, Spring Boot 4 modular test slices (`@WebMvcTest`, `@JsonTest`, `WebTestClient`), `@MockitoBean`, RFC 9110 `HttpStatus` updates, and CI workflow update.
+- **Chapters 4–16 & `PolarBookshop`** — Full repository migration adding Spring Cloud `2026.0.0` (Paddington), Spring Security 7, Testcontainers 2.x, Jackson 3, Flyway modular starter + PostgreSQL adapter, Spring Cloud Gateway WebFlux server starter/properties, Spring Session Data Redis starter/properties, GraalVM Native Build Tools `0.11.3`, OpenTelemetry Java Agent `2.34.0`, and Dockerfiles/Buildpacks Java 25 updates.
 
 ## Stack Comparison
 
@@ -11,10 +12,15 @@ This guide documents the exact steps used to upgrade modules in this repository 
 | --- | --- | --- |
 | **Java** | 17 | 25 (`Temurin 25.0.5.1`) |
 | **Gradle (Wrapper & CLI)** | 8.8 | 9.9.2 |
-| **Spring Boot** | 2.7.18 | 4.2.0 |
+| **Spring Boot** | 2.7.15 / 2.7.18 | 4.2.0 |
 | **Spring Dependency Management Plugin** | 1.0.15.RELEASE | 1.1.7 |
+| **Spring Cloud BOM** | 2021.0.9 | 2026.0.0 (*Paddington*) |
+| **GraalVM Native Plugin** | `org.springframework.experimental.aot` `0.12.2` | `org.graalvm.buildtools.native` `0.11.3` |
+| **Testcontainers** | 1.19.8 (explicit BOM) | 2.x (managed by Spring Boot 4.2.0 BOM) |
+| **Testcontainers Keycloak** | `3.3.1` | `4.4.1` |
+| **OpenTelemetry Java Agent** | `1.33.3` | `2.34.0` |
 | **Web Starter** | `spring-boot-starter-web` | `spring-boot-starter-webmvc` |
-| **Test Starter** | `spring-boot-starter-test` | `spring-boot-starter-webmvc-test` + `junit-platform-launcher` (+ `spring-boot-webtestclient` when using `WebTestClient`) |
+| **Test Starters** | `spring-boot-starter-test` | Modular `*-test` starters + `junit-platform-launcher` (+ `spring-boot-webtestclient` / `spring-boot-resttestclient`) |
 
 ---
 
@@ -264,6 +270,69 @@ gradlew clean build
 ```
 
 All unit, validation, JSON slice, WebMVC slice, and `WebTestClient` integration tests should compile without deprecation warnings and pass.
+
+---
+
+## Chapters 4–16 & `PolarBookshop` Additional Migrations
+
+All remaining modules (`catalog-service`, `catalog-service-jpa`, `config-service`, `order-service`, `edge-service`, `dispatcher-service`, `quote-service`, and `quote-function`) across `Chapter04`–`Chapter16` and `PolarBookshop` were upgraded with the following additional migrations:
+
+### 1. Spring Boot 4 & Spring Cloud 2026.0.0 Dependency Migrations
+
+| Before | After |
+| --- | --- |
+| `springCloudVersion = "2021.0.9"` | `springCloudVersion = "2026.0.0"` |
+| `otelVersion = "1.33.3"` | `otelVersion = "2.34.0"` |
+| `testKeycloakVersion = "3.3.1"` | `testKeycloakVersion = "4.4.1"` |
+| Explicit `testcontainers-bom:1.19.8` | Removed (Testcontainers 2.x is managed by Spring Boot 4.2.0 BOM) |
+| `id 'org.springframework.experimental.aot' version '0.12.2'` | `id 'org.graalvm.buildtools.native' version '0.11.3'` (removed `repo.spring.io/milestone`) |
+| `spring-boot-starter-oauth2-resource-server` | `spring-boot-starter-security-oauth2-resource-server` |
+| `spring-boot-starter-oauth2-client` | `spring-boot-starter-security-oauth2-client` |
+| `spring-cloud-starter-gateway` | `spring-cloud-starter-gateway-server-webflux` |
+| `org.springframework.session:spring-session-data-redis` | `org.springframework.boot:spring-boot-starter-session-data-redis` |
+| `org.flywaydb:flyway-core` | `org.springframework.boot:spring-boot-starter-flyway` + `runtimeOnly 'org.flywaydb:flyway-database-postgresql'` |
+| `spring-boot-starter-test` (monolithic) | Modular test starters: `spring-boot-starter-webmvc-test`, `spring-boot-starter-webflux-test`, `spring-boot-starter-data-jdbc-test`, `spring-boot-starter-data-r2dbc-test`, `spring-boot-starter-data-jpa-test`, `spring-boot-starter-flyway-test`, `spring-boot-starter-security-test`, `spring-boot-webtestclient`, `spring-boot-resttestclient` |
+| `org.testcontainers:junit-jupiter` / `postgresql` / `r2dbc` | `org.testcontainers:testcontainers-junit-jupiter` / `testcontainers-postgresql` / `testcontainers-r2dbc` |
+| `com.squareup.okhttp3:mockwebserver` (unversioned) | `com.squareup.okhttp3:mockwebserver:4.12.0` (OkHttp BOM management removed in Boot 3.4+/4) |
+| `spring-cloud-stream` `test-jar` classifier `test-binder` | `org.springframework.cloud:spring-cloud-stream-test-binder` |
+| `bootBuildImage` `"BP_JVM_VERSION": "17"` | `"BP_JVM_VERSION": "25"` |
+
+### 2. Java Source & Test Migrations
+
+- **Jakarta Persistence (`catalog-service-jpa`)**: `javax.persistence.*` → `jakarta.persistence.*`.
+- **Spring Security 6/7 (`SecurityConfig.java`)**:
+  - Added `@Configuration` alongside `@EnableWebSecurity` and `@EnableWebFluxSecurity` (no longer meta-annotated with `@Configuration`).
+  - Replaced removed `.mvcMatchers(...)` with `.requestMatchers(...)`.
+  - Replaced removed `.oauth2ResourceServer(OAuth2ResourceServerConfigurer::jwt)` and `.oauth2ResourceServer(ServerHttpSecurity.OAuth2ResourceServerSpec::jwt)` with `.oauth2ResourceServer(oauth2 -> oauth2.jwt(Customizer.withDefaults()))`.
+- **Edge Service Auto-Configuration Exclusion (`EdgeServiceApplication.java`)**:
+  - `org.springframework.boot.autoconfigure.security.reactive.ReactiveUserDetailsServiceAutoConfiguration` → `org.springframework.boot.security.autoconfigure.ReactiveUserDetailsServiceAutoConfiguration`.
+- **Spring Boot 4 Test Slice & Utility Packages**:
+  - `@WebFluxTest` → `org.springframework.boot.webflux.test.autoconfigure.WebFluxTest`
+  - `@DataJdbcTest` → `org.springframework.boot.data.jdbc.test.autoconfigure.DataJdbcTest`
+  - `@DataR2dbcTest` → `org.springframework.boot.data.r2dbc.test.autoconfigure.DataR2dbcTest`
+  - `@DataJpaTest` → `org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest`
+  - `TestEntityManager` → `org.springframework.boot.jpa.test.autoconfigure.TestEntityManager`
+  - `@AutoConfigureTestDatabase` → `org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase`
+  - `TestRestTemplate` → `org.springframework.boot.resttestclient.TestRestTemplate` + `@AutoConfigureTestRestTemplate` (`org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate`)
+- **Jackson 3 (`ObjectMapper`)**:
+  - `com.fasterxml.jackson.databind.ObjectMapper` → `tools.jackson.databind.ObjectMapper` (in `BookControllerMvcTests`, `FunctionsStreamIntegrationTests`, and `OrderServiceApplicationTests`). Annotations (`@JsonCreator`, `@JsonProperty`) remain in `com.fasterxml.jackson.annotation.*`.
+- **Testcontainers 2.x**:
+  - `org.testcontainers.containers.PostgreSQLContainer` → `org.testcontainers.postgresql.PostgreSQLContainer` and removed generic wildcard (`PostgreSQLContainer<?>` → `PostgreSQLContainer`).
+- **Redis Test Properties (`EdgeServiceApplicationTests.java`)**:
+  - `"spring.redis.host"` / `"spring.redis.port"` → `"spring.data.redis.host"` / `"spring.data.redis.port"`.
+
+### 3. Configuration (`application.yml`), Dockerfiles, and CI Workflows
+
+- **`edge-service` `application.yml` & `k8s/application.yml`**:
+  - `spring.redis.*` → `spring.data.redis.*`
+  - `spring.session.store-type: redis` removed (auto-detected)
+  - `spring.session.timeout: 10m` → `server.reactive.session.timeout: 10m`
+  - `spring.session.redis.namespace` → `spring.session.data.redis.namespace`
+  - `spring.cloud.gateway.*` → `spring.cloud.gateway.server.webflux.*`
+- **Dockerfiles (`Chapter06/06-end/catalog-service/Dockerfile*`)**:
+  - Updated base image `eclipse-temurin:17` → `eclipse-temurin:25` and launcher `org.springframework.boot.loader.JarLauncher` → `org.springframework.boot.loader.launch.JarLauncher`.
+- **GitHub Actions (`.github/workflows/*.yml`)**:
+  - Updated `java-version: 17` → `java-version: 25` across all workflows.
 
 ---
 
