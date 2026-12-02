@@ -313,7 +313,7 @@ All remaining modules (`catalog-service`, `catalog-service-jpa`, `config-service
   - `@DataJpaTest` → `org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest`
   - `TestEntityManager` → `org.springframework.boot.jpa.test.autoconfigure.TestEntityManager`
   - `@AutoConfigureTestDatabase` → `org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase`
-  - `TestRestTemplate` → `org.springframework.boot.resttestclient.TestRestTemplate` + `@AutoConfigureTestRestTemplate` (`org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate`)
+  - `TestRestTemplate` (deprecated for removal in Boot 4.2) → `RestTestClient` (`org.springframework.test.web.servlet.client.RestTestClient`) + `@AutoConfigureRestTestClient` (`org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient`), with `spring-boot-starter-webmvc-test`, `spring-boot-starter-restclient`, and `spring-boot-resttestclient` in `testImplementation`
 - **Jackson 3 (`ObjectMapper`)**:
   - `com.fasterxml.jackson.databind.ObjectMapper` → `tools.jackson.databind.ObjectMapper` (in `BookControllerMvcTests`, `FunctionsStreamIntegrationTests`, and `OrderServiceApplicationTests`). Annotations (`@JsonCreator`, `@JsonProperty`) remain in `com.fasterxml.jackson.annotation.*`.
 - **Testcontainers 2.x**:

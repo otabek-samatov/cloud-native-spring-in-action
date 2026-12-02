@@ -4,21 +4,17 @@ import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.resttestclient.TestRestTemplate;
-import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
 import org.springframework.cloud.config.environment.Environment;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-
-import static org.assertj.core.api.Assertions.assertThat;
+import org.springframework.test.web.servlet.client.RestTestClient;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@AutoConfigureTestRestTemplate
+@AutoConfigureRestTestClient
 class ConfigServiceApplicationTests {
 
 	@Autowired
-	private TestRestTemplate restTemplate;
+	private RestTestClient restTestClient;
 
 	@Test
 	void contextLoads() {
@@ -27,9 +23,12 @@ class ConfigServiceApplicationTests {
 	@Test
 	@Disabled("You can enable this test if your config-repo is publicly available")
 	void defaultConfigurationAvailable() {
-		ResponseEntity<Environment> entity = restTemplate
-				.getForEntity("/application/default", Environment.class);
-		assertThat(entity.getStatusCode()).isEqualTo(HttpStatus.OK);
+		restTestClient
+				.get()
+				.uri("/application/default")
+				.exchange()
+				.expectStatus().isOk()
+				.expectBody(Environment.class);
 	}
 
 }
