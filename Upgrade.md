@@ -286,6 +286,7 @@ All remaining modules (`catalog-service`, `catalog-service-jpa`, `config-service
 | `testKeycloakVersion = "3.3.1"` | `testKeycloakVersion = "4.4.1"` |
 | Explicit `testcontainers-bom:1.19.8` | Removed (Testcontainers 2.x is managed by Spring Boot 4.2.0 BOM) |
 | `id 'org.springframework.experimental.aot' version '0.12.2'` | `id 'org.graalvm.buildtools.native' version '0.11.3'` (removed `repo.spring.io/milestone`) |
+| `spring-boot-starter-webflux` (when injecting `WebClient.Builder`) | Add `org.springframework.boot:spring-boot-starter-webclient` (`WebClient.Builder` auto-config modularized in Boot 4) |
 | `spring-boot-starter-oauth2-resource-server` | `spring-boot-starter-security-oauth2-resource-server` |
 | `spring-boot-starter-oauth2-client` | `spring-boot-starter-security-oauth2-client` |
 | `spring-cloud-starter-gateway` | `spring-cloud-starter-gateway-server-webflux` |
