@@ -1,7 +1,6 @@
 package com.polarbookshop.quotefunction.functions;
 
 import java.time.Duration;
-import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
@@ -47,8 +46,10 @@ public class QuoteFunctions {
 	}
 
 	@Bean
-	Consumer<Quote> logQuote() {
-		return quote -> log.info("Quote: '{}' by {}", quote.content(), quote.author());
+	Function<Mono<Quote>, Mono<Void>> logQuote() {
+		return quote -> quote
+				.doOnNext(q -> log.info("Quote: '{}' by {}", q.content(), q.author()))
+				.then();
 	}
 
 }

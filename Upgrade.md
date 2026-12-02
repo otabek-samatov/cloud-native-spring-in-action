@@ -317,10 +317,13 @@ All remaining modules (`catalog-service`, `catalog-service-jpa`, `config-service
   - `TestRestTemplate` (deprecated for removal in Boot 4.2) → `RestTestClient` (`org.springframework.test.web.servlet.client.RestTestClient`) + `@AutoConfigureRestTestClient` (`org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient`), with `spring-boot-starter-webmvc-test`, `spring-boot-starter-restclient`, and `spring-boot-resttestclient` in `testImplementation`
 - **Jackson 3 (`ObjectMapper`)**:
   - `com.fasterxml.jackson.databind.ObjectMapper` → `tools.jackson.databind.ObjectMapper` (in `BookControllerMvcTests`, `FunctionsStreamIntegrationTests`, and `OrderServiceApplicationTests`). Annotations (`@JsonCreator`, `@JsonProperty`) remain in `com.fasterxml.jackson.annotation.*`.
-- **Testcontainers 2.x**:
+- **Testcontainers 2.x & Keycloak 26**:
   - `org.testcontainers.containers.PostgreSQLContainer` → `org.testcontainers.postgresql.PostgreSQLContainer` and removed generic wildcard (`PostgreSQLContainer<?>` → `PostgreSQLContainer`).
+  - Updated `KeycloakContainer` image from `quay.io/keycloak/keycloak:24.0` to `quay.io/keycloak/keycloak:26.8.2` to match `testcontainers-keycloak:4.4.1` (which polls Keycloak 25+/26 management port `9000` for `/health/started`).
 - **Redis Test Properties (`EdgeServiceApplicationTests.java`)**:
   - `"spring.redis.host"` / `"spring.redis.port"` → `"spring.data.redis.host"` / `"spring.data.redis.port"`.
+- **Spring Cloud Function 5.1 Reactive Composition (`QuoteFunctions.java`)**:
+  - Composing reactive `Function<Mono<Genre>, Mono<Quote>>` (`genreQuote`) with an imperative `Consumer<Quote>` (`logQuote`) throws `ClassCastException: MonoMapFuseable cannot be cast to Flux` in `SimpleFunctionRegistry$ConsumerWrapper`. Migrated `logQuote()` to reactive `Function<Mono<Quote>, Mono<Void>>`.
 
 ### 3. Configuration (`application.yml`), Dockerfiles, and CI Workflows
 
