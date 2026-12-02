@@ -1,6 +1,9 @@
-# Upgrading Chapter 2 (`catalog-service`) to Spring Boot 4.2, Java 25, and Gradle 9.9.2
+# Upgrading `catalog-service` to Spring Boot 4.2, Java 25, and Gradle 9.9.2
 
-This guide documents the exact steps used to upgrade `Chapter02/02-end/catalog-service` from the book's original stack to the newest stack.
+This guide documents the exact steps used to upgrade modules in this repository from the book's original stack to the newest stack.
+
+- **Chapter 2** (`Chapter02/02-end/catalog-service`) — Baseline Gradle, Java 25, and Spring Boot 4.2.0 upgrade.
+- **Chapter 3** (`Chapter03/03-end/catalog-service`) — Adds Jakarta Validation, Spring Boot 4 modular test slices (`@WebMvcTest`, `@JsonTest`, `WebTestClient`), `@MockitoBean`, RFC 9110 `HttpStatus` updates, and CI workflow update.
 
 ## Stack Comparison
 
@@ -11,7 +14,7 @@ This guide documents the exact steps used to upgrade `Chapter02/02-end/catalog-s
 | **Spring Boot** | 2.7.18 | 4.2.0 |
 | **Spring Dependency Management Plugin** | 1.0.15.RELEASE | 1.1.7 |
 | **Web Starter** | `spring-boot-starter-web` | `spring-boot-starter-webmvc` |
-| **Test Starter** | `spring-boot-starter-test` | `spring-boot-starter-webmvc-test` + `junit-platform-launcher` |
+| **Test Starter** | `spring-boot-starter-test` | `spring-boot-starter-webmvc-test` + `junit-platform-launcher` (+ `spring-boot-webtestclient` when using `WebTestClient`) |
 
 ---
 
@@ -196,6 +199,74 @@ You should see Spring Boot `v4.2.0` starting on `Java 25.0.5.1`, `CatalogService
 
 ---
 
+## Chapter 3 (`Chapter03/03-end/catalog-service`) Additional Migrations
+
+Apply Steps 1–2 above (`build.gradle` plugin/toolchain upgrade and Gradle 9.9.2 wrapper regeneration), then apply the following Chapter 3–specific changes.
+
+### 1. Update `build.gradle` Dependencies
+
+In addition to `spring-boot-starter-webmvc`, `spring-boot-starter-webmvc-test`, and `junit-platform-launcher`, Chapter 3 adds validation and `WebTestClient` integration testing. In Spring Boot 4, `WebTestClient` auto-configuration moved to the dedicated `spring-boot-webtestclient` module (note: it is `spring-boot-webtestclient`, **not** `spring-boot-starter-webtestclient`):
+
+```groovy
+dependencies {
+	implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+	implementation 'org.springframework.boot:spring-boot-starter-validation'
+
+	testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+	testImplementation 'org.springframework.boot:spring-boot-webtestclient'
+	testImplementation 'org.springframework.boot:spring-boot-starter-webflux'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+```
+
+### 2. Migrate `javax.validation` → `jakarta.validation`
+
+Spring Boot 3+ / 4+ uses Jakarta EE (`jakarta.validation.*`). Update imports in:
+
+- `src/main/java/com/polarbookshop/catalogservice/domain/Book.java`
+- `src/main/java/com/polarbookshop/catalogservice/web/BookController.java`
+- `src/test/java/com/polarbookshop/catalogservice/domain/BookValidationTests.java`
+
+### 3. Replace Deprecated `HttpStatus.UNPROCESSABLE_ENTITY`
+
+In Spring Framework 7 / Spring Boot 4 (aligned with RFC 9110), `HttpStatus.UNPROCESSABLE_ENTITY` is deprecated in favor of `HttpStatus.UNPROCESSABLE_CONTENT`.
+
+In `src/main/java/com/polarbookshop/catalogservice/web/BookControllerAdvice.java`:
+
+```java
+@ExceptionHandler(BookAlreadyExistsException.class)
+@ResponseStatus(HttpStatus.UNPROCESSABLE_CONTENT)
+String bookAlreadyExistsHandler(BookAlreadyExistsException ex) {
+    return ex.getMessage();
+}
+```
+
+### 4. Migrate Spring Boot 4 Test Annotations
+
+- **`BookControllerMvcTests.java`**:
+  - `@WebMvcTest` moved from `org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest` to `org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest`.
+  - `@MockBean` (`org.springframework.boot.test.mock.mockito.MockBean`) was removed in Spring Boot 4; replace it with `@MockitoBean` (`org.springframework.test.context.bean.override.mockito.MockitoBean`).
+- **`CatalogServiceApplicationTests.java`**:
+  - `@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)` no longer implicitly auto-configures `WebTestClient`; add `@AutoConfigureWebTestClient` (`org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTestClient`).
+- **`BookJsonTests.java`**:
+  - `@JsonTest` remains in `org.springframework.boot.test.autoconfigure.json.JsonTest` and works as-is with `spring-boot-starter-webmvc-test`.
+
+### 5. Update GitHub Actions CI Workflow
+
+In `.github/workflows/commit-stage.yml`, update `java-version` under `actions/setup-java@v4` from `17` to `25`.
+
+### 6. Verify
+
+Run in `Chapter03/03-end/catalog-service`:
+
+```cmd
+gradlew clean build
+```
+
+All unit, validation, JSON slice, WebMVC slice, and `WebTestClient` integration tests should compile without deprecation warnings and pass.
+
+---
+
 ## Troubleshooting Reference
 
 | Error | Cause | Fix |
@@ -204,3 +275,7 @@ You should see Spring Boot `v4.2.0` starting on `Java 25.0.5.1`, `CatalogService
 | `ERROR: JAVA_HOME is set to an invalid directory` | `JAVA_HOME` points to an old/uninstalled JDK folder | Update `JAVA_HOME` to the installed JDK 25 path and open a new Command Prompt |
 | `Could not set unknown property 'sourceCompatibility'` | Top-level `sourceCompatibility` was removed in Gradle 9 | Use `java { toolchain { languageVersion = JavaLanguageVersion.of(25) } }` (Step 1.2) |
 | `Downloading ... failed: timeout (10000ms)` | Transient slow download exceeding default 10s wrapper timeout | Increase `networkTimeout=60000` and `retries=3` in `gradle-wrapper.properties` (Step 2) |
+| `Could not find org.springframework.boot:spring-boot-starter-webtestclient` | Artifact is not prefixed with `starter-` in Spring Boot 4 | Use `org.springframework.boot:spring-boot-webtestclient` (with `spring-boot-starter-webflux` for `WebTestClient`) |
+| `No qualifying bean of type 'WebTestClient'` in `@SpringBootTest` | Spring Boot 4 requires explicit auto-configuration for `WebTestClient` | Add `@AutoConfigureWebTestClient` (`org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTestClient`) |
+| `cannot find symbol: class MockBean` / `WebMvcTest` | `@MockBean` was removed and `@WebMvcTest` moved packages in Spring Boot 4 | Use `@MockitoBean` (`org.springframework.test.context.bean.override.mockito.MockitoBean`) and `org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest` |
+| `BookControllerAdvice.java uses or overrides a deprecated API` | `HttpStatus.UNPROCESSABLE_ENTITY` deprecated in Spring Framework 7 | Replace with `HttpStatus.UNPROCESSABLE_CONTENT` |
