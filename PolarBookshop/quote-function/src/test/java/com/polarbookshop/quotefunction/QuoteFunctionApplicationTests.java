@@ -57,7 +57,7 @@ class QuoteFunctionApplicationTests {
 				.post()
 				.uri("/genreQuote,logQuote")
 				.contentType(MediaType.APPLICATION_JSON)
-				.bodyValue("FANTASY")
+				.bodyValue("\"FANTASY\"")
 				.exchange()
 				.expectStatus().is2xxSuccessful();
 	}
