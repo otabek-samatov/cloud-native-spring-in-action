@@ -21,6 +21,7 @@ This guide documents the exact steps used to upgrade all **116 Gradle modules** 
 | **OpenTelemetry Java Agent** | `1.33.3` | `2.34.0` |
 | **Web Starter** | `spring-boot-starter-web` | `spring-boot-starter-webmvc` |
 | **Test Starters** | `spring-boot-starter-test` | Modular `*-test` starters + `junit-platform-launcher` (+ `spring-boot-webtestclient` / `spring-boot-resttestclient`) |
+| **Lombok** | None | `org.projectlombok:lombok` `1.18.48` (managed by Spring Boot 4.2.0 BOM) |
 
 ---
 
@@ -113,12 +114,23 @@ java {
 
 description = 'Provides functionality for managing the books in the catalog.'
 
+configurations {
+	compileOnly {
+		extendsFrom annotationProcessor
+	}
+}
+
 repositories {
 	mavenCentral()
 }
 
 dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+	compileOnly 'org.projectlombok:lombok'
+	annotationProcessor 'org.projectlombok:lombok'
+
+	testCompileOnly 'org.projectlombok:lombok'
+	testAnnotationProcessor 'org.projectlombok:lombok'
 	testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
@@ -217,7 +229,11 @@ In addition to `spring-boot-starter-webmvc`, `spring-boot-starter-webmvc-test`, 
 dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-webmvc'
 	implementation 'org.springframework.boot:spring-boot-starter-validation'
+	compileOnly 'org.projectlombok:lombok'
+	annotationProcessor 'org.projectlombok:lombok'
 
+	testCompileOnly 'org.projectlombok:lombok'
+	testAnnotationProcessor 'org.projectlombok:lombok'
 	testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
 	testImplementation 'org.springframework.boot:spring-boot-webtestclient'
 	testImplementation 'org.springframework.boot:spring-boot-starter-webflux'
@@ -338,6 +354,41 @@ All remaining modules (`catalog-service`, `catalog-service-jpa`, `config-service
   - Updated base image `eclipse-temurin:17` → `eclipse-temurin:25` and launcher `org.springframework.boot.loader.JarLauncher` → `org.springframework.boot.loader.launch.JarLauncher`.
 - **GitHub Actions (`.github/workflows/*.yml`)**:
   - Updated `java-version: 17` → `java-version: 25` across all workflows.
+
+---
+
+## Lombok Integration (All 116 Modules)
+
+Lombok (`org.projectlombok:lombok`, version `1.18.48` managed by the Spring Boot `4.2.0` BOM with Java 25 support) was added to all **116** Gradle modules across `Chapter02`–`Chapter16` and `PolarBookshop`.
+
+### 1. Gradle Configuration (`build.gradle`)
+
+- Ensured every module defines:
+
+```groovy
+configurations {
+	compileOnly {
+		extendsFrom annotationProcessor
+	}
+}
+```
+
+- Added Lombok to `dependencies` in every module (declared **before** `spring-boot-configuration-processor` where present so `META-INF/spring-configuration-metadata.json` is generated from Lombok-generated accessors):
+
+```groovy
+	compileOnly 'org.projectlombok:lombok'
+	annotationProcessor 'org.projectlombok:lombok'
+
+	testCompileOnly 'org.projectlombok:lombok'
+	testAnnotationProcessor 'org.projectlombok:lombok'
+```
+
+### 2. Source Code Refactoring (`@Getter` & `@Setter` Only)
+
+Only `@Getter` and `@Setter` were applied to eliminate raw `getXXX()` and `setXXX()` boilerplate (no `@Data`, `@EqualsAndHashCode`, constructor annotations, or `@Slf4j` were introduced, and Java `record`s remain `record`s):
+
+- **`PolarProperties.java`** (`29` files across `Chapter04`–`Chapter16` and `PolarBookshop`): annotated with `@Getter` and `@Setter`, removing `getGreeting()` and `setGreeting(String)`.
+- **`Chapter05/05-end/catalog-service-jpa/.../Book.java`** (`1` file): annotated with `@Getter` and `@Setter`, removing all 18 raw `getXXX()`/`setXXX()` methods while keeping constructors, `of(...)`, `equals(...)`, and `hashCode()` unchanged.
 
 ---
 

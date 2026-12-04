@@ -8,11 +8,15 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
+import lombok.Getter;
+import lombok.Setter;
 
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
+@Getter
+@Setter
 @Entity
 @EntityListeners(AuditingEntityListener.class)
 public class Book {
@@ -62,78 +66,6 @@ public class Book {
 
         public static Book of(String isbn, String title, String author, Double price, String publisher) {
                 return new Book(null, isbn, title, author, price, publisher, null, null, 0);
-        }
-
-        public Long getId() {
-                return id;
-        }
-
-        public void setId(Long id) {
-                this.id = id;
-        }
-
-        public String getIsbn() {
-                return isbn;
-        }
-
-        public void setIsbn(String isbn) {
-                this.isbn = isbn;
-        }
-
-        public String getTitle() {
-                return title;
-        }
-
-        public void setTitle(String title) {
-                this.title = title;
-        }
-
-        public String getAuthor() {
-                return author;
-        }
-
-        public void setAuthor(String author) {
-                this.author = author;
-        }
-
-        public Double getPrice() {
-                return price;
-        }
-
-        public void setPrice(Double price) {
-                this.price = price;
-        }
-
-        public String getPublisher() {
-                return publisher;
-        }
-
-        public void setPublisher(String publisher) {
-                this.publisher = publisher;
-        }
-
-        public Instant getCreatedDate() {
-                return createdDate;
-        }
-
-        public void setCreatedDate(Instant createdDate) {
-                this.createdDate = createdDate;
-        }
-
-        public Instant getLastModifiedDate() {
-                return lastModifiedDate;
-        }
-
-        public void setLastModifiedDate(Instant lastModifiedDate) {
-                this.lastModifiedDate = lastModifiedDate;
-        }
-
-        public int getVersion() {
-                return version;
-        }
-
-        public void setVersion(int version) {
-                this.version = version;
         }
 
         @Override
